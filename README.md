@@ -9,6 +9,21 @@ registry record, an archived snapshot, independent press).
 It weighs signals that take time or need someone else (domain age, Wayback history, releases, customers naming the
 vendor, regulators, independent press) over polish. Liveness beats looks.
 
+## Web UI
+
+![Verdict view](docs/ui-verdict.png)
+
+```bash
+uv sync
+uv run python ui.py --mock    # keyless demo on an invented product
+uv run python ui.py           # live: needs ANTHROPIC_API_KEY and TAVILY_API_KEY in .env
+```
+
+You watch every source the agent checks, live and grouped by the question it answers (who is behind it, is it alive,
+do the claims hold, risk), then get the verdict with every reason linked to its source.
+![Live view](docs/ui-live.png)
+Details in [UI_NOTES.md](UI_NOTES.md).
+
 ## Output
 
 One row per product: `id, url, product, vendor, overall, green_flags, yellow_flags, red_flags, reasoning,

@@ -21,6 +21,7 @@ import httpx
 from selectolax.lexbor import LexborHTMLParser
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_exponential_jitter
 
+from taste import events
 from taste.cache import DiskCache, key_of
 from taste.config import Settings, now_iso
 from taste.contracts import Check, Subject
@@ -179,6 +180,26 @@ class Runtime:
         self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
         timeout: float | None = None, cache: bool = True,
     ) -> Any:
+        """GET JSON con eventos para la UI (no-op sin bus). La lógica está en `_get_json`."""
+        if not events.active():
+            return await self._get_json(url, params=params, headers=headers, timeout=timeout, cache=cache)
+        cached = cache and self.cache.get("api", key_of("json", url, params)) is not None
+        sid, t0 = events.source_start(url, asking=events.asking_for(url)), time.perf_counter()
+        try:
+            body = await self._get_json(url, params=params, headers=headers, timeout=timeout, cache=cache)
+        except httpx.HTTPStatusError as exc:
+            events.source_done(sid, http_status=exc.response.status_code, started=t0, error=type(exc).__name__)
+            raise
+        except httpx.HTTPError as exc:
+            events.source_done(sid, started=t0, error=type(exc).__name__)
+            raise
+        events.source_done(sid, http_status=200, started=t0, cached=cached)
+        return body
+
+    async def _get_json(
+        self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
+        timeout: float | None = None, cache: bool = True,
+    ) -> Any:
         """GET a una API pública con caché, semáforo y reintentos (429/5xx/transporte). Lanza httpx.HTTPError."""
         key = key_of("json", url, params)
         if cache:
@@ -201,6 +222,23 @@ class Runtime:
         return body
 
     async def get_text(
+        self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> tuple[int, str]:
+        """GET de texto con eventos para la UI (no-op sin bus). La lógica está en `_get_text`."""
+        if not events.active():
+            return await self._get_text(url, params=params, headers=headers, timeout=timeout)
+        cached = self.cache.get("api", key_of("text", url, params)) is not None
+        sid, t0 = events.source_start(url, asking=events.asking_for(url)), time.perf_counter()
+        try:
+            status, text = await self._get_text(url, params=params, headers=headers, timeout=timeout)
+        except httpx.HTTPError as exc:
+            events.source_done(sid, started=t0, error=type(exc).__name__)
+            raise
+        events.source_done(sid, http_status=status, started=t0, size=len(text), cached=cached)
+        return status, text
+
+    async def _get_text(
         self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
         timeout: float | None = None,
     ) -> tuple[int, str]:
@@ -379,6 +417,24 @@ class PageStore:
             self._cap_cond.notify_all()
 
     async def fetch(
+        self, url: str, *, collector: str = "fetch", subject: Subject = "product", probe: bool = False
+    ) -> Page | None:
+        """`_fetch` con eventos para la UI (no-op sin bus ni para páginas ya descargadas)."""
+        if not events.active() or url in self.pages:
+            return await self._fetch(url, collector=collector, subject=subject, probe=probe)
+        cached = self.runtime.cache.get("pages", key_of("page", url)) is not None
+        sid = events.source_start(url, collector=collector, kind=events.source_kind(url, vendor=self.is_vendor(url)),
+                                  asking=events.asking_for(url, collector))
+        t0 = time.perf_counter()
+        page = await self._fetch(url, collector=collector, subject=subject, probe=probe)
+        if page is None:
+            last = self.checks[-1] if self.checks and self.checks[-1].scope.startswith(url[:60]) else None
+            events.source_done(sid, started=t0, cached=cached, error=(last.note if last else "skipped"))
+        else:
+            events.source_done(sid, http_status=page.status, started=t0, size=len(page.html), cached=cached)
+        return page
+
+    async def _fetch(
         self, url: str, *, collector: str = "fetch", subject: Subject = "product", probe: bool = False
     ) -> Page | None:
         """GET educado de una página. None si robots, tope de páginas, red o timeout (queda un Check error).

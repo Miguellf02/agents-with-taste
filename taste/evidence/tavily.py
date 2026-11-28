@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import time
+
 from urllib.parse import urlsplit
 
 import asyncio
@@ -26,6 +28,7 @@ from tavily import errors as tavily_errors
 
 from taste import verify
 from taste.cache import key_of
+from taste import events
 from taste.config import Settings, now_iso
 from taste.contracts import Check, CollectorResult, Evidence, ProductContext
 from taste.http import PageStore, registrable_domain
@@ -164,6 +167,24 @@ def _human_checkable(url: str) -> bool:
 async def search(page_store: PageStore, settings: Settings, query: str, *, max_results: int = 5,
                  depth: str = "basic", exclude_domains: list[str] | None = None,
                  include_domains: list[str] | None = None) -> list[SearchResult]:
+    """`_search` con un evento por consulta para la UI (no-op sin bus)."""
+    kwargs = dict(max_results=max_results, depth=depth, exclude_domains=exclude_domains, include_domains=include_domains)
+    if not events.active():
+        return await _search(page_store, settings, query, **kwargs)
+    sid = events.source_start("https://tavily.com/search", collector=NAME, kind="search", asking=query[:140])
+    t0 = time.perf_counter()
+    try:
+        results = await _search(page_store, settings, query, **kwargs)
+    except SearchUnavailable as exc:
+        events.source_done(sid, started=t0, error=exc.note)
+        raise
+    events.source_done(sid, http_status=200, started=t0, size=len(results))
+    return results
+
+
+async def _search(page_store: PageStore, settings: Settings, query: str, *, max_results: int = 5,
+                  depth: str = "basic", exclude_domains: list[str] | None = None,
+                  include_domains: list[str] | None = None) -> list[SearchResult]:
     """Una búsqueda Tavily con caché y semáforo. Registra el texto de cada resultado y la consulta hecha.
 
     Lanza `SearchUnavailable("no_api_key")` sin clave y `SearchUnavailable("provider_error")` si el proveedor falla.

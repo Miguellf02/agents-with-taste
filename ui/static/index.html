@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Taste</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='6' fill='%230A84FF'/%3E%3C/svg%3E">
+  <script>
+    try {
+      var t = localStorage.getItem("taste-theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="topbar">
+    <a id="home-link" class="home-link" href="/" aria-label="Taste, new check">Taste</a>
+    <div id="header-slot" class="header-slot"></div>
+    <div id="theme-slot" class="theme-slot"></div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <noscript><p class="noscript">Taste needs JavaScript to show the live check.</p></noscript>
+</body>
+</html>

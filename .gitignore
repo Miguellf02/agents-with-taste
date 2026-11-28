@@ -22,3 +22,6 @@ out/
 # CSV etiquetado y tabla de calibración de Stackgini: nunca (eval/data/.gitignore lo refuerza)
 eval/data/*
 !eval/data/.gitignore
+
+# Ejecuciones guardadas por la UI local
+ui_runs/

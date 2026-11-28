@@ -18,7 +18,7 @@ from pathlib import Path
 
 import httpx
 
-from taste import combine, fetch, identify, mocks, validate, verify
+from taste import combine, events, fetch, identify, mocks, validate, verify
 from taste.config import Settings, now_iso
 from taste.contracts import (
     Check, CollectorResult, Evidence, Flag, JudgeOutput, ProductContext, ProductInput, Verdict,
@@ -65,6 +65,7 @@ async def _run_collector(
 ) -> tuple[str, CollectorResult, str | None]:
     try:
         result = await asyncio.wait_for(fn(ctx, store, settings), timeout=settings.collector_timeout_s)
+        events.emit_result(result)
         return name, result, None
     except TimeoutError:
         note = "timeout"
@@ -215,11 +216,15 @@ async def _judge_and_combine(
     reachable = (lambda _url: True) if mock else store.is_reachable
     pack = build_pack(ctx, evidence, checks)
     exclude_id = product.id if settings.leave_one_out else None
+    t_judge = events.phase_start("judge")
     if mock:
         judged, jtrace = mocks.judge_output(), ["Judge: mock fixture"]
     else:
         judged, jtrace = await llm.judge(runtime, ctx, pack, settings, exclude_id=exclude_id)
     trace += jtrace
+    if judged is not None:
+        events.emit("verdict.draft", overall=combine.worst(judged.product_label, judged.company_label))
+    events.phase_done("judge", t_judge)
     if judged is None and any("pending" in line for line in jtrace):
         emit("judge: waiting for session answer")
         raise llm.SessionPending("judge")
@@ -234,9 +239,11 @@ async def _judge_and_combine(
         )
         return None, label, flags, ["fallback"], trace, reasoning
 
+    t_verify = events.phase_start("verify")
     for attempt in range(2):
         flags, itrace = validate.check_integrity(judged, evidence, reachable)
         trace += itrace
+        events.emit_citations(judged.flags, evidence)
         if not mock:
             by_id = {e.id: e for e in evidence}
             flags, strace = await verify.support_check(runtime, flags, by_id, settings, ctx=ctx)
@@ -272,6 +279,7 @@ async def _judge_and_combine(
             )
             break
         judged = again
+    events.phase_done("verify", t_verify)
     trace += result.warnings
     if result.missing_checks:
         trace.append("Unresolved Green checks: " + ", ".join(result.missing_checks))
@@ -291,14 +299,27 @@ async def process_product(
         progress(name, msg)
 
     if settings.use_mock_tools:
+        t_phase = events.phase_start("fetch")
+        events.phase_done("fetch", t_phase)
+        t_phase = events.phase_start("identify")
         ctx = mocks.context(product)
+        events.emit_identity(ctx)
+        events.phase_done("identify", t_phase)
+        t_phase = events.phase_start("collect")
         result = mocks.collector_result()
+        for url in dict.fromkeys(e.url for e in result.evidence):
+            sid = events.source_start(url, collector="mock", asking=events.asking_for(url))
+            events.source_done(sid, http_status=200, cached=True)
+        events.emit_result(result)
+        events.phase_done("collect", t_phase)
         trace = ["Collectors: mock fixtures (no network)"]
         judged, overall, flags, guards, jtrace, reasoning = await _judge_and_combine(
             runtime, PageStore(runtime, [product.url]), ctx, result.evidence, result.checks, settings, product,
             started, emit, mock=True,
         )
         emit(f"done in {time.perf_counter() - started:.1f} s (mock)")
+        t_phase = events.phase_start("write")
+        events.phase_done("write", t_phase)
         return _assemble(product, mode="mock", ctx=ctx, judge=judged, overall=overall, flags=flags,
                          evidence=result.evidence, checks=result.checks, guardrails=guards, trace=trace + jtrace,
                          reasoning=reasoning, started=started)
@@ -315,7 +336,11 @@ async def process_product(
 
     store = PageStore(runtime, [product.url])
     trace: list[str] = []
+    t_phase = events.phase_start("fetch")
     fetched = await fetch.fetch_product(product, store, settings)
+    events.emit_result(CollectorResult(checks=list(fetched.checks)))
+    events.phase_done("fetch", t_phase)
+    t_phase = events.phase_start("identify")
     blocked = [c.scope for c in store.checks if c.note == "robots"]
     emit(f"fetch: {len(fetched.pages)} pages" + (" (js-rendered fallback)" if fetched.js_rendered else "")
          + (" ✓" if fetched.pages else " ✗"))
@@ -326,6 +351,10 @@ async def process_product(
     if ctx.extra_domains:
         await fetch.fetch_company_pages(ctx, store, settings)
     emit(f"identify: {ctx.product_name} / {ctx.vendor_name} ({ctx.identity_confidence})")
+    events.emit_identity(ctx)
+    events.emit_result(id_result)
+    events.phase_done("identify", t_phase)
+    t_phase = events.phase_start("collect")
 
     runs = await asyncio.gather(*(_run_collector(n, fn, ctx, store, settings) for n, fn in COLLECTORS.items()))
     evidence: list[Evidence] = list(id_result.evidence)
@@ -346,6 +375,7 @@ async def process_product(
             )
             evidence += fres.evidence
             checks += fres.checks
+            events.emit_result(fres)
             follow_line = (f"Follow-up round: yes (trigger: {', '.join(triggers)}) - "
                            f"{sum(e.verified for e in fres.evidence)} verified") if triggers else "Follow-up round: no"
             if triggers:
@@ -357,6 +387,8 @@ async def process_product(
             follow_line = f"Follow-up round: error ({type(exc).__name__})"
 
     checkpoint("follow-up")
+    events.emit_result(CollectorResult(checks=[c for c in store.checks if c.note in ("robots", "timeout", "js_rendered")]))
+    events.phase_done("collect", t_phase)
     checks += store.checks
     evidence = tavily.dedupe_ownership(_dedupe_ids(evidence), ctx)
     searched = [e for e in evidence if e.method == "mini_model"]
@@ -375,6 +407,8 @@ async def process_product(
     errors = sorted({f"{c.collector} {c.note}" for c in checks if c.status == "error"})
     trace += jtrace + [f"Errors: {', '.join(errors)[:600] if errors else 'none'}"]
     emit(f"done in {time.perf_counter() - started:.0f} s")
+    t_phase = events.phase_start("write")
+    events.phase_done("write", t_phase)
     return _assemble(product, mode="live", ctx=ctx, judge=judged, overall=overall, flags=flags, evidence=evidence,
                      checks=checks, guardrails=guards, trace=trace, reasoning=reasoning, started=started)
 
