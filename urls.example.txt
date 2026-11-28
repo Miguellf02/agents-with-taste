@@ -1,0 +1,4 @@
+# Una URL por línea (# = comentario). URLs públicas, ninguna del reto. Copia a urls.txt (gitignored).
+https://www.python.org/
+https://curl.se/
+https://www.libreoffice.org/

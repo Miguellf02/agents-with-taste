@@ -1,0 +1,24 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Entorno
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Caché de ejecución (páginas, APIs, Tavily, LLM): pesada (cientos de MB) y regenerable
+.cache/
+traces/
+urls.txt
+
+# Salida de trabajo: se regenera en cada ejecución. Los resultados de cada prueba se guardan a mano en results/.
+out/
+
+# CSV etiquetado y tabla de calibración de Stackgini: nunca (eval/data/.gitignore lo refuerza)
+eval/data/*
+!eval/data/.gitignore

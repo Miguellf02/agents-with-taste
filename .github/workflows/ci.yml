@@ -1,0 +1,96 @@
+name: PR checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  tests:
+    name: Tests (mock, sin claves)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - name: CLI de punta a punta en mock
+        run: |
+          uv run python Agent.py https://example.com --mock --out out/single.csv
+          uv run python Agent.py urls.example.txt --mock
+          uv run python -m taste batch urls.example.txt --mock --out out/batch.csv
+          head -1 out/verdicts.csv | tr -d '\r' | grep -qx '"id","url","product","vendor","overall","green_flags","yellow_flags","red_flags","reasoning","reviewer_notes_original"'
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Reject tracked environment files and evaluation data
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import PurePosixPath
+
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode(errors="replace")
+          blocked = []
+          for path in filter(None, paths.split("\0")):
+              p = PurePosixPath(path)
+              if p.name == ".env" or (p.name.startswith(".env.") and p.name != ".env.example"):
+                  blocked.append(path)
+              if path.startswith("eval/data/") and path != "eval/data/.gitignore":
+                  blocked.append(path)
+              if p.parts and p.parts[0] in {"traces", ".cache", "out"}:
+                  blocked.append(path)
+          for path in blocked:
+              print(f"Tracked file that must not be committed: {path!r}")
+          if blocked:
+              raise SystemExit(1)
+          PY
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+          GITLEAKS_ENABLE_SUMMARY: 'false'
+      # The action's commit lookup is paginated and its scan skips merge commits.
+      - name: Scan full history of large or merged PRs
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          range="$BASE_SHA..$HEAD_SHA"
+          if [ "$(git rev-list --count "$range")" -gt 30 ] || [ -n "$(git rev-list --merges -n 1 "$range")" ]; then
+            gitleaks git --redact --log-opts="--full-history -m $range"
+          fi
+
+  contract-watch:
+    name: Contract watch
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Flag shared contract changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- taste/contracts.py taste/combine.py taste/output/verdict_file.py)
+          if [ -n "$changed" ]; then
+            printf '%s\n' "$changed"
+            echo "::warning::Contratos o formato del fichero de veredictos cambiados: avisa al equipo antes de mergear."
+          fi

@@ -1,0 +1,7 @@
+"id","url","product","vendor","overall","green_flags","yellow_flags","red_flags","reasoning","reviewer_notes_original"
+"1","https://ledgerly.example/","Ledgerly (bookkeeping SaaS for small businesses)","Ledgerly GmbH (Berlin, registered HRB 123456 B)","Yellow","Changelog shows release v4.12.0 dated 30 Sep 2026. [https://ledgerly.example/changelog]; Domain registered in 2014 and archived since 2014, a 12-year track record. [https://rdap.org/domain/ledgerly.example] [https://web.archive.org/web/20140405000000/https://ledgerly.example/]; A named customer confirms using the product since 2024. [https://nordwind.example/blog/accounting]; Imprint names Ledgerly GmbH with a Berlin address and register number. [https://ledgerly.example/impressum]","A 2025 account-takeover incident was disclosed only on the status page. [https://status.ledgerly.example/incidents/2025-07]; Homepage copyright still reads 2021. [https://ledgerly.example/]","None identified.","On its own website Ledgerly looks dated but shows a release from September 2026 and a full German imprint. External sources show a 12-year domain history and a customer naming the product. A buyer should note that a 2025 account incident was disclosed only on the status page. Therefore Yellow.","Agent trace (2026-11-28T14:53:18Z, mock, runtime 0 s)
+Collectors: mock fixtures (no network)
+Judge: mock fixture
+dropped flag (no verified evidence: tavily-3): Vendor faces a class action in Austin.
+Citation check: 6/7 flags kept
+Guardrails: none"

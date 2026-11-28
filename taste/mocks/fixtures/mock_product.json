@@ -1,0 +1,232 @@
+{
+ "context": {
+  "product_name": "Ledgerly",
+  "product_description": "bookkeeping SaaS for small businesses",
+  "vendor_name": "Ledgerly GmbH",
+  "parent_company": null,
+  "category": "accounting",
+  "sensitivity": "high",
+  "audience": "smb",
+  "is_open_source": false,
+  "is_portfolio_or_corporate_page": false,
+  "identity_confidence": "high"
+ },
+ "evidence": [
+  {
+   "id": "site-1",
+   "collector": "site",
+   "category": "liveness",
+   "subject": "product",
+   "signal": "latest_dated_entry",
+   "value": "2026-09-30",
+   "polarity": "+",
+   "severity_hint": "info",
+   "url": "https://ledgerly.example/changelog",
+   "quote": "v4.12.0 — 30 Sep 2026: Bank feeds for N26 and Qonto.",
+   "as_of": "2026-09-30",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "deterministic",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "site-2",
+   "collector": "site",
+   "category": "identity",
+   "subject": "company",
+   "signal": "legal_entity",
+   "value": "Ledgerly GmbH",
+   "polarity": "+",
+   "severity_hint": "info",
+   "url": "https://ledgerly.example/impressum",
+   "quote": "Ledgerly GmbH, Torstraße 1, 10119 Berlin. Amtsgericht Charlottenburg, HRB 123456 B.",
+   "as_of": null,
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "deterministic",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "site-3",
+   "collector": "site",
+   "category": "looks",
+   "subject": "product",
+   "signal": "copyright_year",
+   "value": 2021,
+   "polarity": "-",
+   "severity_hint": "yellow",
+   "url": "https://ledgerly.example/",
+   "quote": "© 2021 Ledgerly GmbH. All rights reserved.",
+   "as_of": null,
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "deterministic",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "domain-1",
+   "collector": "domain",
+   "category": "identity",
+   "subject": "company",
+   "signal": "domain_age_years",
+   "value": 12,
+   "polarity": "+",
+   "severity_hint": "info",
+   "url": "https://rdap.org/domain/ledgerly.example",
+   "quote": "registration=2014-03-02",
+   "as_of": "2014-03-02",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "deterministic",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "wayback-1",
+   "collector": "wayback",
+   "category": "liveness",
+   "subject": "product",
+   "signal": "wayback_first_snapshot",
+   "value": 2014,
+   "polarity": "+",
+   "severity_hint": "info",
+   "url": "https://web.archive.org/web/20140405000000/https://ledgerly.example/",
+   "quote": "first_snapshot=2014-04-05; years_with_snapshots=12",
+   "as_of": "2014-04-05",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "deterministic",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "tavily-1",
+   "collector": "tavily",
+   "category": "claims",
+   "subject": "product",
+   "signal": "customer_confirmation",
+   "value": "Nordwind Logistik",
+   "polarity": "+",
+   "severity_hint": "info",
+   "url": "https://nordwind.example/blog/accounting",
+   "quote": "We moved our bookkeeping to Ledgerly in 2024.",
+   "as_of": "2024-05-02",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "mini_model",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "tavily-2",
+   "collector": "tavily",
+   "category": "risk",
+   "subject": "company",
+   "signal": "security_incident",
+   "value": "2025 credential-stuffing incident",
+   "polarity": "-",
+   "severity_hint": "yellow",
+   "url": "https://status.ledgerly.example/incidents/2025-07",
+   "quote": "Some customer accounts were accessed using reused passwords; we reset affected sessions.",
+   "as_of": "2025-07-14",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "mini_model",
+   "verified": true,
+   "note": null
+  },
+  {
+   "id": "tavily-3",
+   "collector": "tavily",
+   "category": "risk",
+   "subject": "company",
+   "signal": "lawsuit",
+   "value": "homonym",
+   "polarity": "-",
+   "severity_hint": "red",
+   "url": "https://news.example/ledgerly-inc-austin",
+   "quote": "Ledgerly Inc. of Austin faces a class action.",
+   "as_of": "2026-01-10",
+   "retrieved_at": "2026-11-20T10:00:00Z",
+   "method": "mini_model",
+   "verified": false,
+   "note": "other_entity"
+  }
+ ],
+ "checks": [
+  {
+   "collector": "domain",
+   "signal": "tranco_rank",
+   "subject": "product",
+   "status": "not_found",
+   "scope": "tranco-list.eu for ledgerly.example",
+   "note": null,
+   "evidence_ids": []
+  },
+  {
+   "collector": "fetch",
+   "signal": "fetch",
+   "subject": "product",
+   "status": "error",
+   "scope": "https://ledgerly.example/docs",
+   "note": "robots",
+   "evidence_ids": []
+  }
+ ],
+ "judge": {
+  "product": "Ledgerly (bookkeeping SaaS for small businesses)",
+  "vendor": "Ledgerly GmbH (Berlin, registered HRB 123456 B)",
+  "product_label": "Green",
+  "company_label": "Yellow",
+  "flags": [
+   {
+    "text": "Changelog shows release v4.12.0 dated 30 Sep 2026.",
+    "severity": "green",
+    "evidence_ids": [
+     "site-1"
+    ]
+   },
+   {
+    "text": "Domain registered in 2014 and archived since 2014, a 12-year track record.",
+    "severity": "green",
+    "evidence_ids": [
+     "domain-1",
+     "wayback-1"
+    ]
+   },
+   {
+    "text": "A named customer confirms using the product since 2024.",
+    "severity": "green",
+    "evidence_ids": [
+     "tavily-1"
+    ]
+   },
+   {
+    "text": "Imprint names Ledgerly GmbH with a Berlin address and register number.",
+    "severity": "green",
+    "evidence_ids": [
+     "site-2"
+    ]
+   },
+   {
+    "text": "A 2025 account-takeover incident was disclosed only on the status page.",
+    "severity": "yellow",
+    "evidence_ids": [
+     "tavily-2"
+    ]
+   },
+   {
+    "text": "Homepage copyright still reads 2021.",
+    "severity": "yellow",
+    "evidence_ids": [
+     "site-3"
+    ]
+   },
+   {
+    "text": "Vendor faces a class action in Austin.",
+    "severity": "red",
+    "evidence_ids": [
+     "tavily-3"
+    ]
+   }
+  ],
+  "reasoning": "On its own website Ledgerly looks dated but shows a release from September 2026 and a full German imprint. External sources show a 12-year domain history and a customer naming the product. A buyer should note that a 2025 account incident was disclosed only on the status page. Therefore Yellow.",
+  "confidence": "medium"
+ }
+}

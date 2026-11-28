@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste verdicts</title>
+<style>
+  :root { --bg:#fafafa; --fg:#18181b; --muted:#71717a; --card:#fff; --line:#e4e4e7; --tag:#f4f4f5;
+          --green:#15803d; --yellow:#a16207; --red:#b91c1c; --warn:#a16207; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#09090b; --fg:#fafafa; --muted:#a1a1aa; --card:#18181b; --line:#27272a; --tag:#27272a;
+            --green:#4ade80; --yellow:#facc15; --red:#f87171; --warn:#facc15; }
+  }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:32px 16px; }
+  header h1 { font-size:24px; margin:0 0 4px; }
+  .summary { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0; }
+  .count { font-size:13px; font-weight:600; border:1px solid var(--line); border-radius:999px; padding:2px 10px; }
+  .card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px;
+          padding:20px 20px 20px 24px; margin-bottom:16px; overflow:hidden; }
+  .card::before { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--stripe); }
+  .card.green { --stripe:var(--green); }
+  .card.yellow { --stripe:var(--yellow); }
+  .card.red { --stripe:var(--red); }
+  .card-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .badge { font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#fff;
+           background:var(--stripe); border-radius:6px; padding:2px 10px; }
+  .product { font-size:20px; font-weight:700; margin:8px 0 0; }
+  .vendor { color:var(--muted); font-size:14px; }
+  .muted { color:var(--muted); font-size:14px; word-break:break-all; }
+  .mock { color:var(--warn); font-weight:600; border:1px solid var(--warn); border-radius:6px; padding:0 6px; font-size:12px; }
+  .failed { color:var(--red); font-weight:700; border:1px solid var(--red); border-radius:6px; padding:0 6px; font-size:12px; }
+  h2 { font-size:15px; margin:16px 0 6px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  ul { padding-left:20px; margin:0; }
+  li { margin-bottom:8px; }
+  .flag-green { color:var(--green); } .flag-yellow { color:var(--yellow); } .flag-red { color:var(--red); }
+  .empty { color:var(--muted); font-style:italic; }
+  a { color:inherit; }
+  details { margin-top:12px; }
+  summary { cursor:pointer; color:var(--muted); font-size:14px; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--tag); border-radius:8px; padding:10px;
+        font-size:13px; }
+</style>
+</head>
+<body><main>
+<header>
+  <h1>Taste verdicts</h1>
+  <div class="muted">2026-11-28 14:53 UTC · 1 products</div>
+  <div class="summary">
+    <span class="count">Green: 0</span><span class="count">Yellow: 1</span><span class="count">Red: 0</span>
+  </div>
+</header>
+
+<section class="card yellow">
+  <div class="card-head">
+    <span class="badge">Yellow</span>
+    <span class="mock">MOCK DATA</span>
+    
+  </div>
+  <div class="product">Ledgerly (bookkeeping SaaS for small businesses)</div>
+  <div class="vendor">Ledgerly GmbH (Berlin, registered HRB 123456 B)</div>
+  <div class="muted">Input: <a href="https://ledgerly.example/" target="_blank" rel="noopener">https://ledgerly.example/</a></div>
+  
+  <h2>Green flags</h2>
+  <ul>
+    
+    <li class="flag-green">Changelog shows release v4.12.0 dated 30 Sep 2026.
+      <br><a href="https://ledgerly.example/changelog" target="_blank" rel="noopener" class="muted">https://ledgerly.example/changelog</a>
+    </li>
+    
+    <li class="flag-green">Domain registered in 2014 and archived since 2014, a 12-year track record.
+      <br><a href="https://rdap.org/domain/ledgerly.example" target="_blank" rel="noopener" class="muted">https://rdap.org/domain/ledgerly.example</a><br><a href="https://web.archive.org/web/20140405000000/https://ledgerly.example/" target="_blank" rel="noopener" class="muted">https://web.archive.org/web/20140405000000/https://ledgerly.example/</a>
+    </li>
+    
+    <li class="flag-green">A named customer confirms using the product since 2024.
+      <br><a href="https://nordwind.example/blog/accounting" target="_blank" rel="noopener" class="muted">https://nordwind.example/blog/accounting</a>
+    </li>
+    
+    <li class="flag-green">Imprint names Ledgerly GmbH with a Berlin address and register number.
+      <br><a href="https://ledgerly.example/impressum" target="_blank" rel="noopener" class="muted">https://ledgerly.example/impressum</a>
+    </li>
+    
+  </ul>
+  
+  <h2>Yellow flags</h2>
+  <ul>
+    
+    <li class="flag-yellow">A 2025 account-takeover incident was disclosed only on the status page.
+      <br><a href="https://status.ledgerly.example/incidents/2025-07" target="_blank" rel="noopener" class="muted">https://status.ledgerly.example/incidents/2025-07</a>
+    </li>
+    
+    <li class="flag-yellow">Homepage copyright still reads 2021.
+      <br><a href="https://ledgerly.example/" target="_blank" rel="noopener" class="muted">https://ledgerly.example/</a>
+    </li>
+    
+  </ul>
+  
+  <h2>Red flags</h2>
+  <ul>
+    <li class="empty">None.</li>
+  </ul>
+  
+  <h2>Reasoning</h2>
+  <p>On its own website Ledgerly looks dated but shows a release from September 2026 and a full German imprint. External sources show a 12-year domain history and a customer naming the product. A buyer should note that a 2025 account incident was disclosed only on the status page. Therefore Yellow.</p>
+  <details>
+    <summary>Trace (6 lines)</summary>
+    <pre>Agent trace (2026-11-28T14:53:18Z, mock, runtime 0 s)
+Collectors: mock fixtures (no network)
+Judge: mock fixture
+dropped flag (no verified evidence: tavily-3): Vendor faces a class action in Austin.
+Citation check: 6/7 flags kept
+Guardrails: none
+</pre>
+  </details>
+</section>
+
+</main></body></html>
