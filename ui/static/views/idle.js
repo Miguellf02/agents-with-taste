@@ -1,7 +1,5 @@
-// State 1: idle. Wordmark, one input, at most three recent runs. A dropped .txt starts a batch.
+// State 1: idle. Name, one line on what it does, one URL input, an example, and what the agent checks.
 import { h, replace } from "../dom.js";
-import { icon } from "../components/icons.js";
-import { runChip } from "../components/chip.js";
 import { normalizeInputUrl, parseUrlList } from "../state.js";
 import { getJson, postJson, errorMessage } from "../stream.js";
 
@@ -20,33 +18,51 @@ export function mountIdle(root, ctx) {
     autocapitalize: "off",
     autocorrect: "off",
     spellcheck: "false",
-    placeholder: "vendor.com",
-    "aria-label": "Software vendor's website",
+    placeholder: "https://vendor.com",
     "aria-describedby": "url-msg",
     enterkeyhint: "go",
   });
-  const submit = h("button", { type: "submit", class: "go", "aria-label": "Check this website" }, icon("arrowUp", { size: 18 }));
+  const submit = h("button", { type: "submit", class: "btn btn-primary" }, "Analyze");
   const msg = h("p", { id: "url-msg", class: "field-msg", role: "status", "aria-live": "polite" });
   const field = h("div", { class: "field" }, input, submit);
-  const form = h("form", { class: "idle-form", novalidate: true, "aria-label": "Check a vendor" }, field, msg);
+  const form = h("form", { class: "idle-form", novalidate: true, "aria-label": "Check a vendor" },
+    h("label", { class: "label", for: "url" }, "Product URL"), field, msg);
 
   const fileInput = h("input", { type: "file", accept: ".txt,text/plain", class: "sr-only", tabindex: "-1", "aria-hidden": "true" });
-  const listBtn = h("button", { type: "button", class: "text-link" }, "Check a list");
-  const listHint = h("span", { class: "hint" }, "or drop a .txt with one address per line");
-  const extras = h("div", { class: "idle-extras" }, listBtn, listHint, fileInput);
-  const recent = h("nav", { class: "recent", "aria-label": "Recent checks" });
+  const listBtn = h("button", { type: "button", class: "text-link" }, "check a list (.txt, one URL per line)");
+  const exampleSlot = h("span");
+  const extras = h("p", { class: "idle-extras" }, exampleSlot, h("span", null, "Or ", listBtn), fileInput);
+
+  const how = h("section", { class: "how", "aria-labelledby": "how-title" },
+    h("h2", { id: "how-title", class: "label" }, "What it checks"),
+    h("ol", null,
+      h("li", null, "Reads up to 10 pages of the vendor's site, respecting robots.txt."),
+      h("li", null, "Looks up records that are hard to fake: domain registration, web archive history, popularity rank, code activity, known exploited vulnerabilities and breaches."),
+      h("li", null, "Searches the web for regulator actions, incidents, ownership changes and named customers."),
+      h("li", null, "Weighs the evidence into Green, Yellow or Red. Every reason cites a URL, and the quoted text is checked against that page.")));
 
   const view = h(
     "section",
     { class: "idle" },
-    h("h1", { class: "wordmark" }, "Taste"),
-    h("p", { class: "subtitle" }, "Paste a software vendor's website. Get a verdict you can check."),
+    h("h1", null, "Taste"),
+    h("p", { class: "lede" }, "Due diligence on a software vendor from its URL: a Green, Yellow or Red verdict with a source link behind every reason."),
     form,
     extras,
-    recent,
+    how,
   );
   root.appendChild(view);
   requestAnimationFrame(() => input.focus({ preventScroll: true }));
+
+  const showExample = (url) => {
+    const shown = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const b = h("button", { type: "button", class: "text-link example" }, shown);
+    b.addEventListener("click", () => {
+      input.value = url;
+      form.requestSubmit();
+    });
+    replace(exampleSlot, "Example: ", b);
+  };
+  showExample("https://ledgerly.example/");
 
   const setMsg = (text, tone = "error") => {
     msg.textContent = text || "";
@@ -57,7 +73,7 @@ export function mountIdle(root, ctx) {
     busy = b;
     submit.disabled = b;
     field.classList.toggle("busy", b);
-    replace(submit, b ? h("span", { class: "activity activity-light", "aria-hidden": "true" }) : icon("arrowUp", { size: 18 }));
+    submit.textContent = b ? "Starting…" : "Analyze";
   };
 
   input.addEventListener("input", () => setMsg(""));
@@ -66,7 +82,7 @@ export function mountIdle(root, ctx) {
     if (busy) return;
     const url = normalizeInputUrl(input.value);
     if (!url) {
-      setMsg(input.value.trim() ? "That doesn't look like a web address. Try something like vendor.com." : "Paste a website address first.");
+      setMsg(input.value.trim() ? "That is not a valid URL. Use something like https://vendor.com." : "Enter a URL first.");
       input.focus();
       return;
     }
@@ -146,14 +162,12 @@ export function mountIdle(root, ctx) {
     startBatch(ev.dataTransfer.files[0]);
   });
 
-  // ----- recent -----
+  // ----- example: the most recent checked URL, if any -----
   if (!ctx.fixture) {
     getJson("/api/history").then((r) => {
       if (!alive || !r.ok || !Array.isArray(r.data)) return;
-      const items = r.data.filter((x) => x && x.run_id).slice(0, 3);
-      if (!items.length) return;
-      replace(recent, h("span", { class: "label" }, "Recent"),
-        h("div", { class: "recent-list" }, items.map((it) => runChip(it, (x) => ctx.navigate(`/run/${encodeURIComponent(String(x.run_id))}`)))));
+      const it = r.data.find((x) => x && x.url);
+      if (it) showExample(String(it.url));
     });
   }
 

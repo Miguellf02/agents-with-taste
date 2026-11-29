@@ -1,6 +1,5 @@
 // Entry point: theme, routing, and the fixture harness (?fixture=1).
 import { h, replace } from "./dom.js";
-import { icon } from "./components/icons.js";
 import { mountIdle } from "./views/idle.js";
 import { mountRun } from "./views/live.js";
 import { mountBatch } from "./views/batch.js";
@@ -12,7 +11,6 @@ const FIXTURE = params.get("fixture") === "1";
 const THEME_KEY = "taste-theme";
 const THEMES = ["system", "light", "dark"];
 const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
-const THEME_ICON = { system: "system", light: "sun", dark: "moon" };
 
 function readTheme() {
   try {
@@ -38,7 +36,7 @@ function themeButton() {
   const btn = h("button", { type: "button", class: "theme-toggle", "aria-label": "" });
   const paint = () => {
     const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
-    replace(btn, icon(THEME_ICON[current], { size: 16 }), h("span", { class: "theme-label" }, THEME_LABEL[current]));
+    replace(btn, `Theme: ${THEME_LABEL[current]}`);
     btn.setAttribute("aria-label", `Theme: ${THEME_LABEL[current]}. Switch to ${THEME_LABEL[next]}`);
     btn.title = `Theme: ${THEME_LABEL[current]}`;
   };

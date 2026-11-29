@@ -1,30 +1,20 @@
 // /run/{id}: live feed while running, result when done. Refresh-safe: GET the run first, then stream or render.
-import { h, replace, reducedMotion } from "../dom.js";
-import { icon } from "../components/icons.js";
-import { favicon, tag } from "../components/chip.js";
+import { h, replace } from "../dom.js";
 import { createPhaseRail } from "../components/phaseRail.js";
 import { createRow, updateRow } from "../components/row.js";
-import {
-  SECTIONS, NEUTRAL_SECTION, applyEvent, counterText, createRunState, domainOf, formatElapsed, liveStatusText,
-  rowView, sectionOf, str,
-} from "../state.js";
+import { applyEvent, counterText, createRunState, domainOf, formatElapsed, rowView, str } from "../state.js";
 import { openStream, playEvents, getJson, postJson, errorMessage } from "../stream.js";
 import { renderResult } from "./result.js";
 
-const GROUP_ORDER = [...SECTIONS, NEUTRAL_SECTION];
-
-// ---------- header pill ----------
+// ---------- header: domain and elapsed time ----------
 export function headerPill(domain) {
-  const time = h("span", { class: "pill-time", "aria-label": "Elapsed time" }, "0:00");
-  const name = h("span", { class: "pill-domain" }, domain || "…");
-  const fav = h("span", { class: "pill-fav" }, favicon(domain, 16));
-  const el = h("div", { class: "pill" }, fav, name, time);
+  const time = h("span", { class: "num", "aria-label": "Elapsed time" }, "0:00");
+  const name = h("span", null, domain || "");
+  const el = h("span", { class: "run-meta" }, name, " · ", time);
   replace(document.getElementById("header-slot"), el);
   return {
     setDomain(d) {
-      if (!d || name.textContent === d) return;
-      name.textContent = d;
-      replace(fav, favicon(d, 16));
+      if (d && name.textContent !== d) name.textContent = d;
     },
     setTime(text) {
       time.textContent = text;
@@ -34,29 +24,24 @@ export function headerPill(domain) {
 
 // ---------- live view ----------
 function buildLive(root) {
-  const identity = h("div", { class: "identity-slot" });
+  const title = h("h1", null, "Checking…");
+  const who = h("p", { class: "who" });
   const rail = createPhaseRail();
-  const status = h("p", { class: "live-status" }, "Starting…");
   const counter = h("p", { class: "counter", "aria-hidden": "true" }, counterText({ sources: 0, findings: 0, couldnt: 0 }));
   const counterLive = h("p", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
   const banner = h("div", { class: "banner-slot" });
-  const feed = h("div", { class: "feed", "aria-label": "Live sources", role: "region" });
-  const jump = h("button", { type: "button", class: "jump", hidden: true }, icon("arrowDown", { size: 14 }), "Jump to live");
-  const side = h("aside", { class: "live-side pane" }, identity, rail.el, h("div", { class: "strip" }, status, counter), counterLive, banner);
-  const col = h("div", { class: "col col-live live-grid" }, side, feed);
-  root.append(col, jump);
-  return { col, identity, rail, status, counter, counterLive, banner, feed, jump };
+  const log = h("ol", { class: "log", "aria-label": "Agent log" });
+  const col = h("div", { class: "live" },
+    h("header", { class: "run-head" }, title, who),
+    rail.el, counter, counterLive, banner,
+    h("section", { class: "log-wrap" }, h("h2", { class: "label" }, "Requests and findings"), log));
+  root.append(col);
+  return { col, title, who, rail, counter, counterLive, banner, log };
 }
 
-function identityCard(id) {
-  const by = [id.vendor ? `by ${id.vendor}` : "", id.parent ? `part of ${id.parent}` : ""].filter(Boolean).join(" · ");
-  return h("div", { class: "identity enter" },
-    h("span", { class: "identity-thumb" }, favicon(id.domain, 40)),
-    h("div", { class: "identity-text" },
-      h("p", { class: "identity-product" }, id.product || id.domain),
-      by ? h("p", { class: "identity-by" }, by) : null,
-      id.description ? h("p", { class: "identity-desc" }, id.description) : null),
-    id.category ? tag(id.category, "tag-cat") : null);
+function identityLine(id) {
+  return [id.product, id.vendor && id.vendor !== id.product ? id.vendor : "", id.parent ? `part of ${id.parent}` : "", id.description]
+    .filter(Boolean).join(" · ");
 }
 
 export function mountRun(root, ctx, { runId }) {
@@ -68,7 +53,6 @@ export function mountRun(root, ctx, { runId }) {
   const state = createRunState(runId);
   let ui = null;
   const rowEls = new Map();
-  const groups = new Map();
   let follow = true;
   let liveTimer = null;
   let lastAnnounced = "";
@@ -93,82 +77,28 @@ export function mountRun(root, ctx, { runId }) {
     }, 3000);
   };
 
-  // Every section panel exists from the start (empty ones show "Waiting…"), so the desktop grid never jumps.
-  // On narrow screens CSS hides the empty ones, which keeps the single-column feed as before.
-  function buildGroups() {
-    for (const section of GROUP_ORDER) {
-      const ul = h("ul", { class: "rows" });
-      const count = h("span", { class: "group-count" });
-      const wrap = h("section", { class: "group empty", dataset: { section } },
-        h("h2", { class: "group-head" }, h("span", { class: "label" }, section), count),
-        h("p", { class: "group-wait" }, "Waiting…"),
-        ul);
-      ui.feed.appendChild(wrap);
-      // Panel-level follow: stop auto-scrolling a panel once the user scrolls it up.
-      const g = { wrap, ul, count, follow: true };
-      ul.addEventListener("scroll", () => {
-        g.follow = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 24;
-      }, { passive: true });
-      groups.set(section, g);
-    }
-  }
-
-  function groupFor(section) {
-    return groups.get(section) || groups.get(NEUTRAL_SECTION);
-  }
-
-  function syncGroups(touched) {
-    for (const g of groups.values()) {
-      const n = g.ul.children.length;
-      g.wrap.classList.toggle("empty", n === 0);
-      g.count.textContent = n ? String(n) : "";
-    }
-    for (const g of touched) {
-      if (g.follow && g.ul.scrollHeight > g.ul.clientHeight) g.ul.scrollTop = g.ul.scrollHeight;
-    }
-  }
-
-  const isDesktop = () => typeof matchMedia === "function" && matchMedia("(min-width: 1024px)").matches;
-
-  function scrollToLive() {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reducedMotion() ? "auto" : "smooth" });
-  }
-
   function render(e) {
     if (!ui) return;
     pill.setDomain(state.domain);
+    if (e.type === "phase.done") ui.rail.setTime(str(e.phase), Number(e.duration_ms));
     ui.rail.update(state.phases);
-    if (e.type === "identity" && state.identity) replace(ui.identity, identityCard(state.identity));
-    ui.status.textContent = liveStatusText(state);
-    ui.status.dataset.mode = state.draft && state.phases.verify === "pending" ? "weighing" : "";
+    ui.title.textContent = state.domain ? `Checking ${state.domain}` : "Checking…";
+    if (state.identity) ui.who.textContent = identityLine(state.identity);
     ui.counter.textContent = counterText(state.counters);
     announce();
 
     let added = false;
-    const touched = new Set();
     for (const row of state.rows) {
       const v = rowView(row);
-      const g = groupFor(sectionOf(row));
-      let li = rowEls.get(row.key);
+      const li = rowEls.get(row.key);
       if (!li) {
-        li = createRow(v, { animate: !reducedMotion() });
-        rowEls.set(row.key, li);
-        g.ul.appendChild(li);
-        touched.add(g);
+        const el = createRow(v);
+        rowEls.set(row.key, el);
+        ui.log.appendChild(el);
         added = true;
-      } else {
-        updateRow(li, v);
-        if (li.parentNode !== g.ul) {
-          g.ul.appendChild(li);
-          touched.add(g);
-        }
-      }
+      } else updateRow(li, v);
     }
-    syncGroups(touched);
-    if (added && !isDesktop()) {
-      if (follow) requestAnimationFrame(scrollToLive);
-      else ui.jump.hidden = false;
-    }
+    if (added && follow) ui.log.scrollTop = ui.log.scrollHeight;
   }
 
   function showError() {
@@ -191,7 +121,6 @@ export function mountRun(root, ctx, { runId }) {
       h("p", { class: "banner-text" }, msg),
       h("p", { class: "banner-text muted" }, "Everything gathered so far is below."),
       h("div", { class: "banner-actions" }, retry, home)));
-    ui.status.textContent = "";
   }
 
   function finish() {
@@ -201,11 +130,7 @@ export function mountRun(root, ctx, { runId }) {
     if (state.verdict) {
       const go = () => {
         if (!alive) return;
-        // Calm cross-fade: live panes fade out, result panes fade in; the header stays put.
-        if (ui && !reducedMotion()) {
-          ui.col.classList.add("leaving");
-          setTimeout(show, 200);
-        } else show();
+        show();
       };
       const show = () => {
         if (!alive) return;
@@ -213,7 +138,7 @@ export function mountRun(root, ctx, { runId }) {
         renderResult(root, ctx, { runId, verdict: state.verdict, state, url: state.url, csvRow: state.csvRow });
         window.scrollTo(0, 0);
       };
-      setTimeout(go, reducedMotion() ? 0 : 450);
+      setTimeout(go, 300);
     } else {
       state.error = state.error || { message: "The run ended without a verdict.", phase: "" };
       showError();
@@ -234,35 +159,10 @@ export function mountRun(root, ctx, { runId }) {
 
   function startLive() {
     ui = buildLive(root);
-    buildGroups();
     tick = setInterval(() => pill.setTime(formatElapsed(elapsedMs())), 1000);
-    const userScrolledUp = () => {
-      follow = false;
-    };
-    const onWheel = (ev) => ev.deltaY < 0 && userScrolledUp();
-    const onKey = (ev) => ["PageUp", "ArrowUp", "Home"].includes(ev.key) && userScrolledUp();
-    const onScroll = () => {
-      const gap = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-      if (gap < 48) {
-        follow = true;
-        ui.jump.hidden = true;
-      }
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchmove", userScrolledUp, { passive: true });
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    ui.jump.addEventListener("click", () => {
-      follow = true;
-      ui.jump.hidden = true;
-      scrollToLive();
-    });
-    listeners.push(() => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchmove", userScrolledUp);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll);
-    });
+    ui.log.addEventListener("scroll", () => {
+      follow = ui.log.scrollHeight - ui.log.scrollTop - ui.log.clientHeight < 24;
+    }, { passive: true });
   }
   const listeners = [];
 
@@ -270,8 +170,8 @@ export function mountRun(root, ctx, { runId }) {
     replace(document.getElementById("header-slot"));
     const home = h("button", { type: "button", class: "btn" }, "New check");
     home.addEventListener("click", () => ctx.navigate("/"));
-    root.appendChild(h("div", { class: "col col-live" }, h("div", { class: "banner" },
-      h("p", { class: "banner-title" }, "Nothing to show"), h("p", { class: "banner-text" }, text), h("div", { class: "banner-actions" }, home))));
+    root.appendChild(h("div", { class: "live" }, h("div", { class: "banner" },
+      h("p", { class: "banner-title" }, "Check not found"), h("p", { class: "banner-text" }, text), h("div", { class: "banner-actions" }, home))));
   }
 
   (async () => {
@@ -310,7 +210,6 @@ export function mountRun(root, ctx, { runId }) {
     clearTimeout(liveTimer);
     if (source) source.close();
     for (const off of listeners) off();
-    document.querySelectorAll(".jump").forEach((el) => el.remove());
   };
 }
 

@@ -18,11 +18,11 @@ export function mountBatch(root, ctx, { batchId }) {
   const listEl = h("ol", { class: "batch-list" });
   const summaryEl = h("p", { class: "batch-summary", "aria-live": "polite" }, "Loading…");
   const dl = h("a", { class: "btn", href: `/api/batch/${encodeURIComponent(batchId)}/csv`, download: "", "aria-disabled": "true" },
-    icon("download", { size: 16 }), "Download all (CSV)");
+    "Download all (CSV)");
   dl.addEventListener("click", (ev) => {
     if (dl.getAttribute("aria-disabled") === "true") ev.preventDefault();
   });
-  const back = h("button", { type: "button", class: "btn btn-quiet" }, icon("plus", { size: 16 }), "New check");
+  const back = h("button", { type: "button", class: "btn" }, "New check");
   back.addEventListener("click", () => ctx.navigate("/"));
 
   const thead = h("div", { class: "brow brow-head", "aria-hidden": "true" },

@@ -48,6 +48,10 @@ function monogramLetter(domain) {
 
 // size in px: 16 (chips), 28 (rows), 40 (identity)
 export function favicon(domain, size = 28) {
+  return null; // sin favicons: la fuente se nombra por su dominio
+}
+
+export function faviconImage(domain, size = 28) {
   const d = cleanDomain(domain);
   const box = h("span", { class: `fav fav-${size}`, "aria-hidden": "true" });
   box.appendChild(h("span", { class: "fav-mono" }, monogramLetter(d || domain)));
@@ -65,6 +69,10 @@ export function favicon(domain, size = 28) {
 }
 
 export function searchMark(size = 28) {
+  return null;
+}
+
+export function searchIcon(size = 28) {
   return h("span", { class: `fav fav-${size} fav-search`, "aria-hidden": "true" }, icon("search", { size: size <= 16 ? 12 : 16 }));
 }
 

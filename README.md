@@ -19,10 +19,14 @@ uv run python ui.py --mock    # keyless demo on an invented product
 uv run python ui.py           # live: needs ANTHROPIC_API_KEY and TAVILY_API_KEY in .env
 ```
 
-You watch every source the agent checks, live and grouped by the question it answers (who is behind it, is it alive,
-do the claims hold, risk), then get the verdict with every reason linked to its source.
+Paste a URL and press Analyze. While it runs you see the agent's real steps and every request it makes (registry
+lookups, archive snapshots, web searches, vendor pages) with what each one returned. The result shows the overall verdict,
+the product and company labels, and one row per reason with the source link, its date and the quoted text.
+
 ![Live view](docs/ui-live.png)
-Details in [UI_NOTES.md](UI_NOTES.md).
+
+The screenshots use an invented vendor (`vaultline.example`); no real company appears. Details in
+[UI_NOTES.md](UI_NOTES.md).
 
 ## Output
 

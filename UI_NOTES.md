@@ -15,7 +15,11 @@ CSV/JSON it downloads are produced by the same code as the CLI (`taste.output.ve
 | Collectors | `taste.pipeline.COLLECTORS` (site, domain, wayback, github, advisories, wikidata, tavily, claims, commercial), run in `process_product` via `_run_collector`; follow-up in `taste.evidence.followup` |
 | Mock mode | `Settings(use_mock_tools=True)`: fixtures only, no network, no keys |
 
-There is no screenshot step in the agent (no headless browser installed), so the identity card shows a favicon instead.
+Design: one 760px column, neutrals plus one accent, verdict colours only for the verdict and the flags, 1px borders, no
+icons beyond the external-link arrow. Idle: one URL input and an "Analyze" button. Live: the agent's six real steps with
+the time each took, a counter, and a chronological log of requests and findings. Result: the verdict (overall, then
+product and company), one row per reason with its source link, date and quote, the reasoning, what could not be checked,
+and the agent log.
 
 ## Event layer — `taste/events.py`
 
@@ -82,14 +86,13 @@ Live runs need `ANTHROPIC_API_KEY` (and `TAVILY_API_KEY` for web search) in `.en
 
 - CLI unchanged: a mock CSV run diffed before/after the hooks is identical (all columns except the timestamped trace).
 - `uv run pytest -q`: event layer (`tests/test_events.py`), server/SSE/replay/batch/downloads (`tests/test_ui_server.py`).
-- Rendered with headless Chromium in replay mode: idle, live and result states, light and dark, 375px and 1440px,
-  no page errors. Downloads come from `verdict_file.render_csv`, so the CSV header and quoting are the CLI's.
+- Rendered with headless Chromium in replay mode: empty, loading, result and error states, light and dark, 390px and
+  1440px, no page errors. Downloads come from `verdict_file.render_csv`, so the CSV header and quoting are the CLI's.
 
 ## Known limitations
 
-- No site screenshot: the agent has no headless browser, so the identity card shows the favicon (or a monogram).
-- Favicons come from icons.duckduckgo.com; offline (or for reserved domains like `.example`) the monogram is shown.
-- Findings are matched to feed rows by domain, not by request id (the collectors do not carry one).
+- Findings are matched to log rows by URL or domain, not by request id (the collectors do not carry one).
+- Replay mode rebuilds the events from a saved verdict, so it shows the evidence but not the searches that found nothing.
 - In-memory run manager: a server restart keeps finished runs (from `ui_runs/`) but drops runs that were in progress.
 - The live acceptance run with a real product needs a valid Anthropic key; with an invalid key the agent falls back to
   its deterministic verdict (shown as such in the reasoning) and the UI still renders the result.
