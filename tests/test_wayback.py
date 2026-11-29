@@ -6,7 +6,6 @@ import json
 from contextlib import asynccontextmanager
 
 import httpx
-
 import pytest
 
 from taste import verify

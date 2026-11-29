@@ -41,16 +41,16 @@ GENERIC = frozenset({
     "product", "project", "projects", "professional", "office", "server", "servers", "manager", "engine",
     "enterprise", "standard", "edition", "client", "desktop", "business", "studio", "pro", "plus", "premium",
     "free", "lite", "core", "base", "data", "database", "network", "networks", "security", "secure", "access",
-    "admin", "portal", "gateway", "mail", "email", "cloud", "device", "devices", "control", "center", "centre",
+    "admin", "portal", "gateway", "mail", "email", "device", "devices", "control", "center", "centre",
     "console", "framework", "library", "application", "applications", "agent", "service", "windows", "linux",
-    "android", "apple", "mobile", "browser", "player", "viewer", "reader", "editor", "monitor", "monitoring",
+    "android", "apple", "browser", "player", "viewer", "reader", "editor", "monitor", "monitoring",
     "management", "backup", "storage", "file", "files", "share", "sharing", "sync", "connect", "express",
     "universal", "advanced", "automation", "analytics", "intelligence", "assistant", "copilot", "labs", "lab",
     "team", "teams", "work", "workspace", "workflow", "collaboration", "document", "documents", "content",
     "identity", "remote", "support", "update", "updates", "install", "installer", "toolkit", "tool", "kit",
     "open", "source", "next", "new", "version", "series", "family", "module", "modules", "plugin", "plugins",
     "extension", "extensions", "interface", "api", "sdk", "runtime", "appliance", "firmware", "operating",
-    "multiple", "unknown", "other", "various",
+    "unknown", "other", "various",
 })
 # Formas legales que se eliminan del vendor antes de comparar.
 LEGAL_FORMS = frozenset({

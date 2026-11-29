@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date
 from email.utils import parsedate_to_datetime
@@ -669,10 +670,8 @@ def _counter_values(page: Page) -> set[float]:
             parsed = _parse_number(value.strip(), None) if re.fullmatch(r"\d[\d.,]*", value.strip()) else None
             if parsed is not None:
                 values.add(float(parsed))
-                try:
+                with suppress(ValueError):
                     values.add(float(value.strip().replace(",", ".")))
-                except ValueError:
-                    pass
         if (counter_class or counter_attr) and node.tag in ("span", "div", "p", "strong", "b", "h1", "h2", "h3", "h4", "li", "em"):
             own = " ".join(node.text(separator=" ", strip=True).split())
             if re.fullmatch(r"\d[\d.,]*\s?[kKmM]?\+?", own):
@@ -897,10 +896,7 @@ def _looks(s: _Ctx) -> None:
         struck = _struck_price(page)
         if percent or struck:
             both = bool(percent and struck)
-            if percent:
-                quote = snippet(page.text, percent.start(), percent.end())
-            else:
-                quote = struck or ""
+            quote = snippet(page.text, percent.start(), percent.end()) if percent else struck or ""
             s.add(page.final_url, "fake_discount", quote, category="looks", polarity="-" if both else "neutral",
                   severity="yellow" if both else "info", value=(percent.group(0) if percent else struck))
             break

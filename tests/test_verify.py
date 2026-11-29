@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import httpx
-import pytest
 
 from taste import verify
 from taste.contracts import Evidence, Flag

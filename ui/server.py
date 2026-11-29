@@ -21,7 +21,7 @@ import tempfile
 import time
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -332,10 +332,8 @@ def _sse(event: dict[str, Any]) -> bytes:
 def _after(request: Request) -> int:
     values = []
     for raw in (request.headers.get("last-event-id"), request.query_params.get("after")):
-        try:
+        with suppress(ValueError):
             values.append(int(raw)) if raw is not None else None
-        except ValueError:
-            pass
     return max(values, default=0)
 
 

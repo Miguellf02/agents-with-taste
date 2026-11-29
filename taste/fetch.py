@@ -101,9 +101,7 @@ def is_thin(page: Page) -> bool:
     text = page.text or ""
     if len(text) < THIN_TEXT_CHARS:
         return True
-    if len(text) < SPA_TEXT_CHARS and (_JS_REQUIRED.search(page.html) or _SPA_ROOT.search(page.html)):
-        return True
-    return False
+    return len(text) < SPA_TEXT_CHARS and bool(_JS_REQUIRED.search(page.html) or _SPA_ROOT.search(page.html))
 
 
 def frame_sources(page: Page, store: PageStore) -> list[str]:
@@ -292,10 +290,7 @@ async def fetch_product(product: ProductInput, page_store: PageStore, settings: 
 
 
 def _has_legal(pages: list[Page]) -> bool:
-    for page in pages:
-        if classify(page.final_url, page.title) == "imprint":
-            return True
-    return False
+    return any(classify(page.final_url, page.title) == "imprint" for page in pages)
 
 
 async def fetch_company_pages(ctx: ProductContext, page_store: PageStore, settings: Settings) -> list[Page]:

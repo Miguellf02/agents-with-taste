@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
 ]
 
 [build-system]
@@ -38,3 +39,19 @@ testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = [
+    # Sin formateador adoptado: ~140 líneas existentes superan 120 (regex y prompts del juez en
+    # triple comilla); partirlas a mano cambiaría el texto de los prompts o ensuciaría todo el repo.
+    "E501",
+    # requires-python >=3.11: la sintaxis PEP 695 (`def f[T]()`, `type X = ...`) no existe en 3.11.
+    "UP040",
+    "UP046",
+    "UP047",
+]

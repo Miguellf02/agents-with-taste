@@ -9,26 +9,23 @@
 
 from __future__ import annotations
 
-import time
-
-from urllib.parse import urlsplit
-
 import asyncio
 import email.utils
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict
 from tavily import AsyncTavilyClient
 from tavily import errors as tavily_errors
 
-from taste import verify
+from taste import events, verify
 from taste.cache import key_of
-from taste import events
 from taste.config import Settings, now_iso
 from taste.contracts import Check, CollectorResult, Evidence, ProductContext
 from taste.http import PageStore, registrable_domain

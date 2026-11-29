@@ -1,13 +1,63 @@
-# Agents with Taste
+# agents-with-taste
 
-*Anyone can generate a convincing website. Build the agent that isn't fooled.*
+[![CI](https://github.com/Miguellf02/agents-with-taste/actions/workflows/ci.yml/badge.svg)](https://github.com/Miguellf02/agents-with-taste/actions/workflows/ci.yml)
 
-Given a product URL it has never seen, the agent returns a **Green / Yellow / Red** verdict on the product **and the
-company behind it**. Every flag ends with a URL a human can open that says what the flag claims (a vendor page, a
-registry record, an archived snapshot, independent press).
+Give it the URL of a software product it has never seen. It returns a **Green / Yellow / Red** verdict on the product
+and on the company behind it, and every reason ends with a URL that a person can open to check it: a vendor page, a
+registry record, an archived snapshot or independent press.
 
-It weighs signals that take time or need someone else (domain age, Wayback history, releases, customers naming the
-vendor, regulators, independent press) over polish. Liveness beats looks.
+Built at the AI Agents Berlin hackathon for the Stackgini challenge "Agents with Taste". A polished website
+costs nothing to generate, so the agent ignores polish and weighs what takes time or a third party to produce: domain
+age, archive history, release activity, customers who name the vendor, regulators and press.
+
+## Problem
+
+Procurement and finance teams buy software from vendors they cannot vet one by one. An LLM asked "is this vendor
+legitimate?" reads the vendor's own marketing and agrees with it, and its citations cannot be trusted. The agent has to
+reach a defensible verdict from evidence it can show, and say what it could not check instead of guessing.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    url["Product URL"] --> fetch["Fetch<br/>up to 10 vendor pages,<br/>robots.txt, cache"]
+    fetch --> identify["Identify<br/>product, vendor, parent,<br/>category (mini model)"]
+    identify --> collect
+
+    subgraph collect["Collect (parallel, each with a timeout)"]
+        direction TB
+        det["Deterministic signals<br/>RDAP, Tranco, Wayback, GitHub,<br/>CISA KEV, HIBP, Wikidata, site"]
+        search["Search evidence<br/>Tavily risk sweep, customer claims,<br/>commercial terms, follow-up round"]
+    end
+
+    collect --> verify_q["Quote check<br/>each extracted quote must<br/>appear in its source text"]
+    verify_q --> judge["Judge (Claude)<br/>product and company labels,<br/>flags cite evidence ids"]
+    judge --> support["Integrity and support check<br/>drop flags whose evidence<br/>does not say what they claim"]
+    support --> combine["combine.py<br/>final label + guardrails<br/>(plain Python)"]
+    combine --> out["CSV, JSON, HTML report,<br/>web UI"]
+```
+
+Each collector returns `evidence` (facts found, each with a `url` and a literal `quote`) and `checks` (what was looked
+at: `found`, `not_found` or `error`). Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Spanish).
+
+## Design decisions
+
+- **The model never writes a URL.** The judge cites evidence ids; URLs are attached from the evidence afterwards, so a
+  flag cannot point to a page that was never read.
+- **The final colour is decided in code.** The judge proposes one label for the product and one for the company;
+  `taste/combine.py` sets the overall label and applies guardrails: Red needs at least one surviving, verified red flag that is not only about looks; Green needs
+  verified evidence that the product is maintained and that an accountable company is behind it; otherwise Yellow.
+- **Quotes are verified before the judge sees them.** A quote extracted by the mini model is kept only if it appears in
+  the source text (normalised substring or at least 85% of 5-grams). Unverified evidence stays in the JSON with a
+  reason and never reaches the judge.
+- **"Could not check" is not evidence against the vendor.** A robots.txt block, a timeout or a JavaScript-only page is
+  recorded as a `Check` with status `error` and reported to the reader, never counted as a negative signal.
+- **Signals that are hard to fake come first.** Registration dates, archive history, popularity rank, exploited
+  vulnerabilities and breaches come from public records without a model in the loop; the model reads and weighs.
+- **Polite crawling.** At most 10 pages per vendor, robots.txt respected, identifiable user agent, at least 0.5 s
+  between requests to the same host, on-disk cache.
+- **Tests need no network and no keys.** 334 tests run on fixtures and mocked HTTP; `--mock` runs the whole pipeline
+  offline.
 
 ## Web UI
 
@@ -34,12 +84,14 @@ One row per product: `id, url, product, vendor, overall, green_flags, yellow_fla
 reviewer_notes_original`. `overall` is `Green` (real, alive and accountable, regardless of how the website looks),
 `Yellow` (real but with a material buyer risk, or not enough verified evidence) or `Red` (a regulator or court finding,
 verified deception on the vendor's own site, a whole product at end of life, or no accountable legal entity for a product
-that takes money or data). Each flag is one sentence ending with ` [URL]`, a page that states it. The judge (Claude)
-cites evidence ids and never writes URLs; the final colour is set in plain Python (`taste/combine.py`).
+that takes money or data). Each flag is one sentence ending with ` [URL]`.
 
-Built at the AI Agents Berlin hackathon (Stackgini challenge "Agents with Taste"). The challenge data and the verdicts on
-real companies are not published here: Stackgini asked to keep them inside the event. `results/00_demo_mock/` shows the
-output format on an invented product.
+- `out/verdicts.csv`: the columns above, `QUOTE_ALL`, UTF-8 without BOM. Flags joined with `"; "`; an empty category is
+  `None identified.`; `reviewer_notes_original` holds the agent trace.
+- `out/verdicts.json`: the full `Verdict` objects (all evidence, verified and discarded, all checks, guardrails, trace).
+- `out/report.html`: one card per verdict with clickable sources.
+
+`results/00_demo_mock/` shows the output on an invented product.
 
 ## Setup (4 commands)
 
@@ -66,40 +118,19 @@ Flags: `--concurrency N` (default 4), `--no-cache`, `--budget-seconds S` (soft b
 
 Progress streams to stderr, one line per event (`[domain] rdap: 1 verified (domain_age_years=27)`), then a summary table.
 
-## Outputs
+## Evaluation
 
-- `out/verdicts.csv`: exactly the columns of the labelled practice file
-  (`"id","url","product","vendor","overall","green_flags","yellow_flags","red_flags","reasoning","reviewer_notes_original"`),
-  `QUOTE_ALL`, UTF-8 without BOM, `\r\n`. Flags joined with `"; "`, each ending in ` [URL]`; empty category =
-  `None identified.`; `reviewer_notes_original` holds the agent trace.
-- `out/verdicts.json`: the full `Verdict` objects (all evidence, verified and discarded, all checks, guardrails, trace).
-  The CSV is generated from it. Both are rewritten atomically after each product.
-- `out/report.html`: one card per verdict with clickable sources (demo).
-
-## Eval
+The organiser provided 40 expert-labelled products for calibration. That data and the verdicts on real companies are
+not published here, at the organiser's request. The judge reads the labelled file at runtime as calibration and leaves
+out the row being evaluated.
 
 ```bash
-uv run python -m taste eval --labels eval/data/hackathon_40_solutions_commented.csv
-uv run python -m taste eval --labels eval/data/hackathon_40_solutions_commented.csv --ids 6,7,11
-uv run python -m taste eval --labels eval/data/hackathon_40_solutions_commented.csv --from out/eval_verdicts.json
+uv run python -m taste eval --labels eval/data/<labelled>.csv
 ```
 
-Prints the 3x3 confusion matrix, accuracy, per-class recall, Green/Red swaps, mismatches, % flags with a verified URL and
-runtime percentiles. The labelled file and the calibration table live only in `eval/data/` (gitignored, never committed);
-the judge reads them at runtime as calibration, leaving out the row being evaluated.
-
-## Demo
-
-`uv run python Agent.py https://<product>` live, or plan B `uv run python Agent.py urls.example.txt --mock` and open
-`out/report.html`.
-
-## How it works
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short: fetch at most 10 vendor pages politely, identify product and
-vendor (mini model), deterministic collectors (site, RDAP, Tranco, Wayback, GitHub, CISA KEV, HIBP, Wikidata) and
-search collectors (Tavily risk sweep, social proof, commercial) in parallel, quotes verified against the source text,
-optional follow-up round, judge (Claude) labels product and company citing evidence ids, integrity + support check,
-`combine.py` sets the final label with guardrails.
+prints the 3x3 confusion matrix, accuracy, per-class recall, Green/Red swaps, the share of flags with a verified URL and
+runtime percentiles. Agreement with the expert label across iterations: 57.5% without web search, 72.5% with it, 87.5%
+at best (no Green/Red swaps); the submitted version, after a late merge, scored 75%.
 
 ## Known limits
 
@@ -109,8 +140,13 @@ optional follow-up round, judge (Claude) labels product and company citing evide
 - Registry facts (Handelsregister, Companies House) only arrive through search results.
 - Cut for time (P2): Wayback two-year diff, crt.sh, HN Algolia, SPF/DMARC.
 
-## Rules
+- The labelled set is small (40 products) and the iterations were tuned on it, so the accuracy above is optimistic.
 
-See [AGENTS.md](AGENTS.md). Never commit `.env`, `eval/data/`, `out/`, `.cache/`, `traces/`, `urls.txt` or any Stackgini
-data. Polite visitor: at most 10 pages per vendor, robots.txt, identifiable user agent, ≥ 0.5 s between requests to a host.
-Tests need no network and no keys: `uv run pytest -q`.
+## Development
+
+```bash
+uv run pytest -q
+uv run ruff check .
+```
+
+CI runs both plus gitleaks on every push. Never commit `.env`, `eval/data/`, `out/`, `.cache/` or `traces/`.

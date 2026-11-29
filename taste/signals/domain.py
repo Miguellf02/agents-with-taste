@@ -181,7 +181,7 @@ async def _probe(domain: str, page_store: PageStore, result: CollectorResult) ->
         page_store.fetch(f"https://{sub}.{domain}/", collector=NAME, subject=PROBES[sub][2], probe=True) for sub in subs
     ))
     seen: set[str] = set()
-    for sub, page in zip(subs, pages):
+    for sub, page in zip(subs, pages, strict=True):
         signal, category, subject = PROBES[sub]
         if page is None or page.status != 200 or "html" not in page.headers.get("content-type", ""):
             continue

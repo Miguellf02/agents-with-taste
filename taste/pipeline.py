@@ -21,7 +21,14 @@ import httpx
 from taste import combine, events, fetch, identify, mocks, validate, verify
 from taste.config import Settings, now_iso
 from taste.contracts import (
-    Check, CollectorResult, Evidence, Flag, JudgeOutput, ProductContext, ProductInput, Verdict,
+    Check,
+    CollectorResult,
+    Evidence,
+    Flag,
+    JudgeOutput,
+    ProductContext,
+    ProductInput,
+    Verdict,
 )
 from taste.evidence import claims, commercial, followup, tavily
 from taste.http import PageStore, Runtime, host_of, registrable_domain

@@ -175,7 +175,7 @@ def test_verified_flag_share():
     verdict = _v(
         "1", "Green",
         green=[f"Con URL verificada [{good}]", f"URL sin verificar [{unverified}]"],
-        yellow=["Sin URL al final", f"URL ajena a las evidencias [https://other.example/z]"],
+        yellow=["Sin URL al final", "URL ajena a las evidencias [https://other.example/z]"],
         evidence=[_evidence(good), _evidence(unverified, verified=False)],
     )
     report = score(labels, [verdict])
