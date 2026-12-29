@@ -6,7 +6,8 @@ Give it the URL of a software product it has never seen. It returns a **Green / 
 and on the company behind it, and every reason ends with a URL that a person can open to check it: a vendor page, a
 registry record, an archived snapshot or independent press.
 
-Built at the AI Agents Berlin hackathon for the Stackgini challenge "Agents with Taste". A polished website
+Built by Miguel López Ferreiro, Pablo Crespo Vallina and Daniel Serrano García at the AI Agents Berlin hackathon, for the
+Stackgini challenge "Agents with Taste". A polished website
 costs nothing to generate, so the agent ignores polish and weighs what takes time or a third party to produce: domain
 age, archive history, release activity, customers who name the vendor, regulators and press.
 
@@ -56,7 +57,7 @@ at: `found`, `not_found` or `error`). Details in [docs/ARCHITECTURE.md](docs/ARC
   vulnerabilities and breaches come from public records without a model in the loop; the model reads and weighs.
 - **Polite crawling.** At most 10 pages per vendor, robots.txt respected, identifiable user agent, at least 0.5 s
   between requests to the same host, on-disk cache.
-- **Tests need no network and no keys.** 334 tests run on fixtures and mocked HTTP; `--mock` runs the whole pipeline
+- **Tests need no network and no keys.** The test suite (333 passing, 1 skipped) runs on fixtures and mocked HTTP; `--mock` runs the whole pipeline
   offline.
 
 ## Web UI
